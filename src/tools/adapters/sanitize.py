@@ -18,7 +18,7 @@ def prepare_pipeline_tool_result(tool_name, result, options):
         from src.knowledge.projection import model_payload
         return json.dumps(model_payload(result)), {"quoted_knowledge_result": True}, options
     if not result.get("internal_notification"):
-        if result.get("http_tool") and result.get("phase") == "in_call" and "data" in result:
+        if "data" in result and (tool_name == "search_memory" or (result.get("http_tool") and result.get("phase") == "in_call")):
             return json.dumps(sanitize_tool_result_for_json_string(result), ensure_ascii=False), {}, options
         if result.get("message"):
             return result["message"], {}, options
@@ -168,7 +168,9 @@ def sanitize_tool_result_for_json_string(
     if normalized_tool_name == "search_knowledge":
         from src.knowledge.projection import model_payload
         return model_payload(result, max_bytes)
-    if normalized_tool_name == "check_extension_status":
+    if normalized_tool_name == "search_memory":
+        selected_keep_keys = ("status", "message", "data")
+    elif normalized_tool_name == "check_extension_status":
         selected_keep_keys = TOOL_CHECK_EXTENSION_KEYS
     elif normalized_tool_name in CALENDAR_TOOL_NAMES:
         selected_keep_keys = TOOL_CALENDAR_KEYS

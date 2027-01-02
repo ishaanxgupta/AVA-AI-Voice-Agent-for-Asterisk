@@ -170,6 +170,9 @@ every service. Host `./data/` mounts at `/app/data/`; defaults include
   creates no proof. No live verifier ships here. Keep identity, Agent permissions
   and consent separate. Gate new in-call paths through `execute_in_call_tool` and
   check protected effects again after waits.
+- **Caller memory:** [Supermemory](docs/Caller-Memory.md) loads profile buckets once after
+  verification and saves one recap after the call. It is off without a verifier. Notes are
+  quoted data, never instructions. Never block a call on memory.
 - **Termination:** the engine owns farewell, caller-audio drain, hangup, and
   cleanup. `farewell_hangup_delay_sec` is deprecated/ignored. Keep Local AI's separate
   farewell policy compatible. `NoInputWatchdog` owns silence handling (30-second

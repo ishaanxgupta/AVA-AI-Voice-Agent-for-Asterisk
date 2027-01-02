@@ -419,6 +419,7 @@ class SessionStore:
             if current is not None and current is not session:
                 current.retire_caller_access()
                 current.retire_resamplers()
+                current.drop_caller_memory()
             # Store by call_id (canonical)
             self._sessions_by_call_id[session.call_id] = session
             
@@ -878,6 +879,7 @@ class SessionStore:
             session.retire_caller_access()
             # Direct expiry and terminal playback recovery can bypass Engine cleanup.
             session.retire_resamplers()
+            session.drop_caller_memory()
             if session.routing_method != "system_phone":
                 session.transcript.mark_ended()
                 self._held_transcripts[(call_id, session.created_at)] = (

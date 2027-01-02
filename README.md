@@ -184,7 +184,7 @@ The core services are `ai_engine` and `admin_ui`; `local_ai_server` and
 
 - Modular replies wait for the previous speaker. A caller interruption retires queued speech.
 - Live Faster-Whisper limits retries to one. Google Live supports optional [caller language hints](docs/Provider-Google-Setup.md#caller-transcription-language-hints).
-- [Caller verification](docs/Caller-Verification.md) adds permission checks. Live PIN enrollment and caller memory remain unavailable.
+- [Caller verification](docs/Caller-Verification.md) adds permission checks. Live PIN enrollment remains unavailable, so [caller memory](docs/Caller-Memory.md) stays off on real calls.
 - Administrators can use the read-only API reference when documentation is enabled.
 
 ### v8.0.4 highlights

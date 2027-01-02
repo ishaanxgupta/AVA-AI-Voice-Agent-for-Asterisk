@@ -12,6 +12,7 @@ Complete guide to AI tool calling in Asterisk AI Voice Agent—enabling AI agent
 
 - [Overview](#overview)
 - [Caller verification policy](Caller-Verification.md)
+- [Caller memory with Supermemory](Caller-Memory.md)
 - [Supported Providers](#supported-providers)
 - [Post-Call Reporting Contract](#post-call-reporting-contract)
 - [Available Tools](#available-tools)

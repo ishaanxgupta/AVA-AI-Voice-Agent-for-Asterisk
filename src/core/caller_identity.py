@@ -1,5 +1,6 @@
 """In-memory contract for a single Core call owner. No verifier or dispatch I/O."""
 
+import logging
 import math
 import time
 from dataclasses import dataclass
@@ -132,6 +133,7 @@ class VerificationSession:
         self._generation = 0
         self._pending: _Pending | None = None
         self._grant: _Grant | None = None
+        self.on_verified: Callable[[CallerIdentity], None] | None = None
 
     @property
     def generation(self) -> int:
@@ -232,4 +234,9 @@ class VerificationSession:
         ):
             return False
         self._grant = _Grant(result, now)
+        if self.on_verified is not None:
+            try:
+                self.on_verified(result)
+            except Exception as error:
+                logging.getLogger(__name__).warning("Verified caller hook failed: %s", type(error).__name__)
         return True

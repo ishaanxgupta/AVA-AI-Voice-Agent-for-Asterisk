@@ -17,6 +17,7 @@ from .stage_events import StageRecorder
 from .transcript_log import TranscriptLog
 
 if TYPE_CHECKING:
+    from src.caller_memory.call import CallerMemory
     from src.tools.caller_access import CallerAccess
     from .transport_orchestrator import TransportProfile as OrchestratorTransportProfile
     from .upstream_speech_evidence import UpstreamSpeechEvidence
@@ -397,15 +398,23 @@ class CallSession:
     stage_events: StageRecorder = field(default_factory=StageRecorder, repr=False, compare=False)
 
     caller_access: Optional["CallerAccess"] = field(default=None, init=False, repr=False, compare=False)
+    caller_memory: Optional["CallerMemory"] = field(default=None, init=False, repr=False, compare=False)
 
     def revoke_caller_access(self) -> None:
         """A reversible reservation invalidates proof but may return to this owner."""
         if self.caller_access is not None:
             self.caller_access.revoke()
+        if self.caller_memory is not None:
+            self.caller_memory.pause()
 
     def retire_caller_access(self) -> None:
         if self.caller_access is not None:
             self.caller_access.close()
+
+    def drop_caller_memory(self) -> None:
+        """A conversation that ends outside normal cleanup is not recapped."""
+        if self.caller_memory is not None:
+            self.caller_memory.drop()
 
     def retire_resamplers(self) -> None:
         """Drop all streaming history, including when callbacks retain this session."""

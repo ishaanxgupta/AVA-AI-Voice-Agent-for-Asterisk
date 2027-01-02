@@ -1,6 +1,8 @@
 # Caller memory contract
 
-Caller memory lets a caller approve a short note on one call and have an authorized Agent recall it on a later call. This page describes the provider-neutral contract in `src/caller_memory/`. It is not registered as a tool, connected to calls or configurable yet, so installing it changes nothing.
+Caller memory lets a caller approve a short note on one call and have an authorized Agent recall it on a later call. This page describes the provider-neutral contract in `src/caller_memory/`. Note approval is not connected to calls yet.
+
+`SupermemoryProvider` in `src/caller_memory/supermemory.py` is the first provider. [Caller memory with Supermemory](../Caller-Memory.md) uses it for profile buckets, searches and one recap after each verified call. Those recaps do not pass through the note approval or journal described here.
 
 ## Responsibilities
 
@@ -94,4 +96,4 @@ Set `CALLER_MEMORY_SEEDS=2000` to run more random schedules. The fakes run in th
 
 ## Not included yet
 
-The Supermemory provider, a durable journal with restart recovery, PIN enrollment and external verification, the tools, the Admin UI and live call validation follow in separate changes.
+Supermemory's `delete` returns `False` while the service still lists a forgotten memory from that note. A durable journal with restart recovery, PIN enrollment and external verification, tools to approve and withdraw notes, the Admin UI and live call validation follow in separate changes.

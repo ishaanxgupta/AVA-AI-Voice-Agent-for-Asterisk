@@ -1,1 +1,1 @@
-"""Caller-approved memory across calls. Not registered as a tool or connected to calls yet."""
+"""Caller-approved memory across calls. Off unless configured and a caller verifier is connected."""

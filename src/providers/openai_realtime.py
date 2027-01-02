@@ -134,6 +134,8 @@ class OpenAIRealtimeProvider(AIProviderInterface):
         self._stage_buffer_purpose = None
         self._stage_turn = RealtimeStageTurn()
         self._current_response_id: Optional[str] = None  # Track active response for cancellation
+        self._background_item: Optional[str] = None
+        self._background_lock = asyncio.Lock()
         self._greeting_response_id: Optional[str] = None  # Track greeting to protect from barge-in
         self._greeting_completed: bool = False  # Track if greeting has finished
         # GA keeps the selected automatic VAD mode during the greeting. Keep
@@ -433,6 +435,7 @@ class OpenAIRealtimeProvider(AIProviderInterface):
 
         await self.stop_session()
         self._call_id = call_id
+        self._background_item = None
         self._stage_buffer_purpose = None
         self._stage_turn = RealtimeStageTurn()
         self._pending_response = False
@@ -694,6 +697,29 @@ class OpenAIRealtimeProvider(AIProviderInterface):
         except Exception:
             logger.warning("Failed to send no-input announcement to OpenAI", call_id=self._call_id, exc_info=True)
             return False
+
+    async def refresh_background(self) -> bool:
+        """Keep one system message in the conversation in step with ``background_source``."""
+        if self.background_source is None:
+            return False
+        async with self._background_lock:
+            if not self.websocket or self.websocket.state.name != "OPEN":
+                return False
+            text = self.background_source()
+            previous, self._background_item = self._background_item, f"bg_{uuid.uuid4().hex[:24]}" if text else None
+            try:
+                if previous:
+                    await self._send_json({"type": "conversation.item.delete", "item_id": previous})
+                if text:
+                    await self._send_json({"type": "conversation.item.create", "item": {
+                        "id": self._background_item, "type": "message", "role": "system",
+                        "content": [{"type": "input_text", "text": text}],
+                    }})
+                return bool(text)
+            except Exception as error:
+                logger.warning("Failed to refresh OpenAI background", call_id=self._call_id,
+                               error_type=type(error).__name__)
+                return False
 
     async def cancel_response(self):
         """Cancel any in-progress response generation (for barge-in)."""
@@ -3175,6 +3201,8 @@ class OpenAIRealtimeProvider(AIProviderInterface):
                         self.websocket = None
                     await ws.close()
                     raise
+                self._background_item = None
+                await self.refresh_background()
                 self._log_session_assumptions()
                 self._receive_task = asyncio.create_task(self._receive_loop())
                 self._keepalive_task = asyncio.create_task(self._keepalive_loop())

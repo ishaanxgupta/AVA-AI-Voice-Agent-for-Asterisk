@@ -210,6 +210,15 @@ class AIProviderInterface(ABC):
         """
         return False
 
+    background_source: Optional[Callable[[], Optional[str]]] = None
+
+    async def refresh_background(self) -> bool:
+        """Put the current ``background_source`` text in the live session, or remove it, without starting a reply.
+
+        Providers that support this should return ``True`` once the text is in the session.
+        """
+        return False
+
     @property
     def terminal_output_protected(self) -> bool:
         """Whether the active terminal farewell must not be interrupted.

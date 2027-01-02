@@ -12,6 +12,8 @@ import pytest_asyncio
 from src.caller_memory.base import ApprovedNote, CallerIdentity, MemoryProvider, Note, NoteJournal, ProviderError, Trust, memory_scope
 from src.caller_memory.consent import NOTE_LIMIT, Answer, clean_note, english_answer
 from src.caller_memory.session import CallerMemorySession, CallerTurn, MemoryDenied, Outcome, Recall
+from src.caller_memory.supermemory import SupermemoryProvider
+from tests.caller_memory.fake_supermemory import running_supermemory
 from tests.caller_memory.fakes import FakeJournal, FakeProvider, Steps
 
 EMAIL = "Prefers email for appointment reminders."
@@ -518,9 +520,16 @@ def journal(request) -> NoteJournal:
     return {"fake": lambda: FakeJournal(Steps())}[request.param]()
 
 
-@pytest.fixture(params=["fake"])
-def provider(request) -> MemoryProvider:
-    return {"fake": lambda: FakeProvider(Steps())}[request.param]()
+@pytest_asyncio.fixture(params=["fake", "supermemory"])
+async def provider(request, monkeypatch):
+    if request.param == "fake":
+        yield FakeProvider(Steps())
+        return
+    async with running_supermemory(monkeypatch) as server:
+        server.erases_memories = True
+        adapter = SupermemoryProvider("synthetic-key")
+        yield adapter
+        await adapter.close()
 
 
 def approved(note_id, scope="scope-a", replaces=None):

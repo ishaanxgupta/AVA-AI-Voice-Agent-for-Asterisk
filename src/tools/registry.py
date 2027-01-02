@@ -633,6 +633,9 @@ Tool Definitions:
 
         from src.tools.business.search_knowledge import SearchKnowledgeTool
         self.register(SearchKnowledgeTool)
+
+        from src.tools.business.search_memory import SearchMemoryTool
+        self.register(SearchMemoryTool)
         
         try:
             from src.tools.business.gcal_tool import GCalendarTool

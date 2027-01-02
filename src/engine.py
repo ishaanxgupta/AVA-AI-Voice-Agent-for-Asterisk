@@ -14450,6 +14450,12 @@ class Engine:
             except Exception as e:
                 logger.debug("Post-call tool execution failed", call_id=call_id, error=str(e), exc_info=True)
 
+            caller_memory = getattr(session, "caller_memory", None)
+            if caller_memory is not None:
+                self._fire_and_forget(
+                    caller_memory.finish(self._post_call_summary_generator()), name=f"caller-memory-{call_id}"
+                )
+
             # Clean up call start time after post-call tools have used it
             _call_start_times.pop(call_id, None)
 
@@ -20970,9 +20976,10 @@ class Engine:
             runtime_guidance = build_in_call_tool_runtime_guidance(
                 self._tool_config_for_session(session),
                 [name for name in (llm_options.get("tools") or [])
-                 if name in {"microsoft_calendar", "search_knowledge", "hangup_call"}],
+                 if name in {"microsoft_calendar", "search_knowledge", "search_memory", "hangup_call"}],
                 knowledge_unavailable=missing_references,
                 completion_eligible=not session.is_outbound and not session.external_platform,
+                engine_speaks_while_waiting=True,
             )
             if runtime_guidance:
                 llm_options = dict(llm_options)
@@ -21901,7 +21908,8 @@ class Engine:
                                     await _deliver_tts_chunk(tts_chunk)
 
                             async for token in pipeline.llm_adapter.generate_stream(
-                                call_id, transcript_text, context_for_llm, llm_options,
+                                call_id, transcript_text, context_for_llm,
+                                self._with_caller_background(session, llm_options),
                                 **({"stream_result": stream_result} if stream_result is not None else {}),
                             ):
                                 if token and not session.stage_events.seen_model_output:
@@ -22168,8 +22176,11 @@ class Engine:
                                 call_id,
                                 transcript_text,
                                 context_for_llm,  # Include conversation history
-                                {**(llm_options or {}), "tools": [], "tools_enabled": False}
-                                if attempted_tool_call else llm_options,
+                                self._with_caller_background(
+                                    session,
+                                    {**(llm_options or {}), "tools": [], "tools_enabled": False}
+                                    if attempted_tool_call else llm_options,
+                                ),
                             )
                         except Exception as exc:
                             session.stage_events.error("reply_generated", exc)
@@ -22359,7 +22370,7 @@ class Engine:
                                     call_id,
                                     transcript_text,
                                     context_for_llm,
-                                    llm_options_no_tools,
+                                    self._with_caller_background(session, llm_options_no_tools),
                                 )
                                 # The tools-disabled retry still belongs to the
                                 # original caller turn. New speech or a queued
@@ -22836,7 +22847,8 @@ class Engine:
                                     **continuation_context,
                                 }
                                 llm_response = await self._generate_pipeline_response(
-                                    pipeline.llm_adapter, call_id, "", result_context, continuation_options,
+                                    pipeline.llm_adapter, call_id, "", result_context,
+                                    self._with_caller_background(session, continuation_options),
                                 )
                             if not llm_response:
                                 return False
@@ -24948,6 +24960,11 @@ class Engine:
                     session, [tool.definition.name for tool in selected],
                 ))
             bind_caller_access(session, generation, allowed_tools=permitted)
+            from src.tools.business.search_memory import connect_caller_memory
+            connect_caller_memory(
+                session, effective.config.get("caller_memory"), getattr(context_config, "tools", None),
+                lambda: self._refresh_caller_background(session),
+            )
         stale_resource_keys = {
             scope: list(keys)
             for scope, keys in effective.stale_resource_keys.items()
@@ -26755,6 +26772,8 @@ class Engine:
             )
             await provider.start_session(call_id, context=provider_context if provider_context else None)
             logger.info("Provider session started", call_id=call_id, provider=provider_name)
+            if session.caller_memory is not None:
+                await session.caller_memory.refresh()
             # If provider supports an explicit greeting (e.g., LocalProvider), trigger it now
             explicit_greeting_failed = False
             explicit_greeting_queued = None
@@ -29481,6 +29500,27 @@ class Engine:
                         call_id=call_id,
                         error=str(e),
                         exc_info=True)
+
+    async def _refresh_caller_background(self, session: "CallSession") -> bool:
+        """Keep the live provider in step with the verified caller's profile buckets. Pipelines read them per request."""
+        provider = self._call_providers.get(session.call_id)
+        if provider is None:
+            return bool(session.pipeline_name)
+        provider.background_source = session.caller_memory.background
+        return await provider.refresh_background()
+
+    @staticmethod
+    def _with_caller_background(session: "CallSession", llm_options: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """Add the verified caller's profile buckets to this pipeline request's prompt."""
+        memory = getattr(session, "caller_memory", None)
+        background = memory.background() if memory is not None else None
+        if not background:
+            return llm_options
+        options = dict(llm_options or {})
+        for field in ("system_prompt", "system_instruction", "instructions"):
+            if field == "system_prompt" or isinstance(options.get(field), str):
+                options[field] = f"{options.get(field) or ''}\n\n{background}".strip()
+        return options
 
     def _post_call_summary_generator(self):
         """Return the provider-backed summary callback for post-call contexts."""

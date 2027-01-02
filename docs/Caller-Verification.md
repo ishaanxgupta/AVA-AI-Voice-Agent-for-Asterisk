@@ -68,8 +68,8 @@ caller_verification:
   In the example, `desk` would need external verification for
   `customer_lookup`. Combining PIN only with external only denies both.
   Even with a future verifier, protected dispatch requires a tool with
-  explicit commit checks. Currently only in-call HTTP, MCP and metadata
-  correction declare that support. Other protected tools remain blocked.
+  explicit commit checks. Currently only in-call HTTP, MCP, metadata
+  correction and `search_memory` declare that support. Other protected tools remain blocked.
   Use external verification and independent resource authorization for
   account data. Knowing a local PIN proves control of a preference profile.
 - Settings contain no PIN, verifier address, credential, caller number or

@@ -1394,7 +1394,9 @@ class GoogleLiveProvider(AIProviderInterface):
                 ),
             }
         keep_keys = ("status", "message", "will_hangup", "transferred", "transfer_mode", "extension", "destination")
-        if isinstance(result, dict) and result.get("http_tool") and result.get("phase") == "in_call":
+        if isinstance(result, dict) and (
+            tool_name == "search_memory" or (result.get("http_tool") and result.get("phase") == "in_call")
+        ):
             keep_keys += ("data",)
         payload = sanitize_tool_result_for_json_string(
             result,

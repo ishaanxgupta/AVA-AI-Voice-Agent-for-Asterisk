@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added [caller memory with Supermemory](docs/Caller-Memory.md). Once a caller is verified, an Agent gets their profile buckets and last two call recaps, can look up details with `search_memory`, and one recap is saved after the call. Off by default and inactive until a caller verifier is connected ([#997](https://github.com/hkjarral/AVA-AI-Voice-Agent-for-Asterisk/issues/997), [#977](https://github.com/hkjarral/AVA-AI-Voice-Agent-for-Asterisk/issues/977)).
+
 ### Fixed
 
 - Admin asks Asterisk to close HTTPS after the last ARI status request to prevent repeated `SSL_shutdown()` errors during normal polling.

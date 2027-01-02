@@ -349,7 +349,7 @@ async def dispatch(tool, parameters, context, name):
     if action.name in {"blind_transfer", "live_agent_transfer", "attended_transfer", "leave_voicemail"}:
         if action.name == "live_agent_transfer":
             isolated.check_public_route = action.check_public_route
-        access.revoke()
+        owner.revoke_caller_access()
     if action.protected:
         isolated.check_access = action.check
         isolated.refresh_access = action.validate
